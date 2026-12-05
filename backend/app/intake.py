@@ -16,7 +16,9 @@ def register(module, model):
             payload.model_dump(by_alias=True, exclude_none=True)
         )
         if missing:
-            raise HTTPException(422, detail={"missing": missing})
+            if any(field in service.REQUIRED_FIELDS for field in missing):
+                raise HTTPException(422, detail={"missing": missing})
+            raise HTTPException(422, detail={"message": "；".join(missing)})
         return ActionResult(ok=True, message=f"{service.ENTITY}已登记", entry=entry)
 
     router.add_api_route(

@@ -15,6 +15,7 @@ class BaseModuleService:
     ACTION_RULES: dict[str, str] = {}
     NEGATIVE_ACTIONS: list[str] = []
     ACTION_HOLD = None
+    EFFECTIVE_STATUS = "已确认"
 
     def list_entries(
         self,
@@ -55,14 +56,23 @@ class BaseModuleService:
         ]
         if missing:
             return None, missing
-        rows = store.rows(self.MODULE)
+        entry = self._append_entry(store.rows(self.MODULE), values)
+        return entry, []
+
+    def _append_entry(self, rows: list[dict[str, Any]], values: dict[str, Any]) -> dict[str, Any]:
         entry = {"id": max((int(row.get("id", 0)) for row in rows), default=0) + 1}
         entry.update({field: values.get(field) for field in self.LIST_FIELDS})
         entry["status"] = self.STATUS_ORDER[0]
         entry["pending"] = True
         entry["abnormal"] = False
         rows.append(entry)
-        return entry, []
+        return entry
+
+    def _required_missing(self, values: dict[str, Any]) -> list[str]:
+        return [
+            field for field in self.REQUIRED_FIELDS
+            if not str(values.get(field) or "").strip()
+        ]
 
     def run_action(self, entry_id: int, action: str) -> tuple[dict[str, Any] | None, str]:
         with store.edit(self.MODULE):
@@ -83,8 +93,10 @@ class BaseModuleService:
             if any(row.get(field) == entry[field] and row['status'] == hold['source_status']
                    for row in store.rows(hold['source'])):
                 return None, hold['message']
+        if entry.get("status") == self.STATUS_ORDER[-1]:
+            return None, f"{self.ENTITY}已{self.STATUS_ORDER[-1]}，不能再次{action}"
         entry["status"] = target
-        entry["pending"] = target not in ("已确认", self.STATUS_ORDER[-1])
+        entry["pending"] = target not in (self.EFFECTIVE_STATUS, self.STATUS_ORDER[-1])
         entry["abnormal"] = action in self.NEGATIVE_ACTIONS
         return entry, f"{self.ENTITY}已{action}"
 

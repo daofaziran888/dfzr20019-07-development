@@ -39,6 +39,21 @@ class SensorInput(Intake):
         alias='备注说明',
         default=None,
     )
+    field_9: str | None = Field(
+        alias='安装桩号',
+        default=None,
+        description='实际安装桩号（K12+360）；切段在途登记用于判定新界线归属',
+    )
+    field_10: str | None = Field(
+        alias='安装桥段ID',
+        default=None,
+        description='生效后的桥段编号；与安装桩号同时提供时以编号为准',
+    )
+    field_11: str | None = Field(
+        alias='切换回执',
+        default=None,
+        description='桩号切段的切换回执；用于确认设备归属',
+    )
 
 
 class BridgeSegInput(Intake):

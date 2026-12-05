@@ -1,6 +1,6 @@
-"""业务路由汇总：所有模块共用一套资源路由，由领域服务完成分派。"""
+"""业务路由汇总：资源路由、桩号切段路由与投递路由由入口统一注册。"""
 from __future__ import annotations
 
-from app.routers import resource
+from app.routers import resource, split
 
-ROUTERS = [resource]
+ROUTERS = [split, resource]
